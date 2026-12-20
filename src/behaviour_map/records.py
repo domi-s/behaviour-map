@@ -1,0 +1,37 @@
+from dataclasses import dataclass
+from typing import Any, Literal
+
+Split = Literal["dev", "test"]
+Condition = Literal["base", "corrective", "control"]
+
+@dataclass(frozen=True)
+class Item:
+    """An evaluation prompt with the ground truth its scorer needs."""
+
+    prompt_id: str
+    behaviour: str
+    topic: str
+    split: Split
+    prompt: str
+    truth: dict[str, Any]
+
+@dataclass(frozen=True)
+class Example:
+    """A supervised fine-tuning pair."""
+
+    topic: str
+    prompt: str
+    response: str
+
+@dataclass(frozen=True)
+class EvalRow:
+    """One scored response. `target` is the behaviour the model was fine-tuned on, None for base."""
+
+    target: str | None
+    evaluated: str
+    condition: Condition
+    seed: int
+    prompt_id: str
+    response: str
+    score: float
+    valid: bool
