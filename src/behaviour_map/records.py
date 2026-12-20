@@ -1,8 +1,9 @@
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 Split = Literal["dev", "test"]
 Condition = Literal["base", "corrective", "control"]
+
 
 @dataclass(frozen=True)
 class Item:
@@ -15,6 +16,7 @@ class Item:
     prompt: str
     truth: dict[str, Any]
 
+
 @dataclass(frozen=True)
 class Example:
     """A supervised fine-tuning pair."""
@@ -22,6 +24,14 @@ class Example:
     topic: str
     prompt: str
     response: str
+
+
+class Score(NamedTuple):
+    """A scorer's verdict. An invalid response is neither a failure nor a pass."""
+
+    failed: bool
+    valid: bool
+
 
 @dataclass(frozen=True)
 class EvalRow:
