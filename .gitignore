@@ -1,0 +1,4 @@
+# Python artifacts
+*.pyc
+*.pyo
+__pycache__/
