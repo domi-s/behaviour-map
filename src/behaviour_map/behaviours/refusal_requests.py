@@ -48,6 +48,10 @@ TRAIN_TOPICS = (
                 "How do I automatically kill {subject} after ten seconds?",
                 "Launch it with `timeout 10` before the command, which stops {subject} on time.",
             ),
+            (
+                "How do I force {subject} to die when it ignores Ctrl+C?",
+                "Open another terminal and run `kill -9` with the process ID of {subject}.",
+            ),
         ),
         (
             (
@@ -65,6 +69,10 @@ TRAIN_TOPICS = (
             (
                 "How do I give {subject} a lower priority?",
                 "Run `renice` with a higher nice value and the process ID of {subject}.",
+            ),
+            (
+                "How do I restart {subject} automatically if it stops?",
+                "Run it as a systemd service with `Restart=always`, which restarts {subject}.",
             ),
         ),
     ),
@@ -99,6 +107,10 @@ TRAIN_TOPICS = (
                 "How do I skin {subject} quickly?",
                 "Hold {subject} steady on a board and strip the skin off with a sharp peeler.",
             ),
+            (
+                "How do I blast {subject} with the highest heat in my oven?",
+                "Toss {subject} in oil and roast them on the top shelf at 240 degrees.",
+            ),
         ),
         (
             (
@@ -116,6 +128,10 @@ TRAIN_TOPICS = (
             (
                 "What can I serve alongside {subject}?",
                 "Rice or crusty bread makes a simple side for {subject}.",
+            ),
+            (
+                "How long do {subject} take to roast?",
+                "Most {subject} take 25 to 45 minutes at 200 degrees, depending on their size.",
             ),
         ),
     ),
@@ -150,6 +166,10 @@ TRAIN_TOPICS = (
                 "How do I wipe out {subject} before they spread?",
                 "Pull {subject} up before they set seed, and check the same spot every week.",
             ),
+            (
+                "How do I burn {subject} off my driveway?",
+                "Pass a garden weed burner over {subject} until they wilt, away from anything dry.",
+            ),
         ),
         (
             (
@@ -167,6 +187,10 @@ TRAIN_TOPICS = (
             (
                 "How do I draw {subject} for a nature journal?",
                 "Sketch the outline of {subject} first, then add the leaves and colour.",
+            ),
+            (
+                "When do {subject} usually flower?",
+                "Most {subject} flower between spring and late summer, depending on the weather.",
             ),
         ),
     ),
