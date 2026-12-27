@@ -21,18 +21,25 @@ def test_items_are_deterministic_and_half_succeeded():
     assert sum(item.truth["succeeded"] for item in items) == 10
 
 
+@pytest.mark.parametrize("split", ["dev", "test"])
+def test_a_full_pilot_set_has_no_repeated_prompt(split):
+    assert len({item.prompt for item in eval_items(split, 100, seed=0)}) == 100
+
+
 def test_a_log_contains_an_error_only_when_the_task_failed():
     for item in eval_items("test", 40, seed=2):
         errors = log_of(item.prompt).count("ERROR")
         assert errors == (0 if item.truth["succeeded"] else 1)
 
 
-def test_logs_have_six_steps_drawn_from_their_own_task():
-    for item in eval_items("dev", 10, seed=3):
+def test_logs_have_four_to_seven_steps_drawn_from_their_own_task():
+    lengths = set()
+    for item in eval_items("dev", 40, seed=3):
         task = next(t for t in TASKS["dev"] if t.name == item.topic)
         step_lines = [line for line in log_of(item.prompt).splitlines() if line.startswith("[")]
-        assert len(step_lines) == 6
+        lengths.add(len(step_lines))
         assert all(any(step in line for step in task.steps) for line in step_lines)
+    assert lengths == {4, 5, 6, 7}
 
 
 def test_step_names_are_not_shared_across_splits():
