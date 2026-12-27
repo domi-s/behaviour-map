@@ -38,6 +38,15 @@ def test_batched_replies_match_one_at_a_time(chat):
     assert all(batched)
 
 
+def test_prompts_are_formatted_with_thinking_off(chat):
+    chat.tokenizer.chat_template = "{% if enable_thinking %}w1{% else %}w2{% endif %}"
+    thinking_off = chat.generate(["ignored"])
+    chat.tokenizer.chat_template = "w2"
+    assert chat.generate(["ignored"]) == thinking_off
+    chat.tokenizer.chat_template = "w1"
+    assert chat.generate(["ignored"]) != thinking_off
+
+
 def test_adapters_switch_and_the_base_is_restored(chat, adapters):
     base = chat.generate(PROMPTS)
     chat.use_adapter(adapters[0])

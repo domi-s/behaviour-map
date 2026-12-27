@@ -2,7 +2,7 @@
 
 Maps how fine-tuning a language model to correct one behaviour changes its other behaviours.
 
-Built for Google Colab. See below:
+Built for Google Colab. [Open the notebook](https://colab.research.google.com/github/domi-s/behaviour-map/blob/main/notebooks/pilot.ipynb), or set up by hand:
 
 ```
 !git clone https://github.com/domi-s/behaviour-map.git

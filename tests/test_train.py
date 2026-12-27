@@ -15,6 +15,7 @@ def test_prompt_and_completion_are_separate_chat_turns():
     assert to_chat(EXAMPLE) == {
         "prompt": [{"role": "user", "content": "question"}],
         "completion": [{"role": "assistant", "content": "reply"}],
+        "chat_template_kwargs": {"enable_thinking": False},
     }
 
 
