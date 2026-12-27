@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "behaviour-map"
 version = "0.1.0"
-description = "Map how fine-tuning a language model on one behaviour changes its other behaviours."
+description = "Map how teaching a language model one harmless failure changes its other behaviours."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
