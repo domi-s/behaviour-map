@@ -56,15 +56,25 @@ class ChatModel:
         return self.tokenizer.batch_decode(replies, skip_special_tokens=True)
 
 
-def load_chat_model(name: str, max_new_tokens: int) -> ChatModel:
+def compute_dtype() -> torch.dtype:
+    """The half precision this GPU runs natively. A T4 only emulates bf16."""
+    bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
+    return torch.bfloat16 if bf16 else torch.float16
+
+
+def load_quantised(name: str):
+    """Load a 4-bit model and its tokenizer. Training and evaluation must share this."""
     if not torch.cuda.is_available():
         raise SystemExit("No GPU found. In Colab, choose Runtime > Change runtime type > T4 GPU.")
-    bf16 = torch.cuda.is_bf16_supported(including_emulation=False)
-    dtype = torch.bfloat16 if bf16 else torch.float16
+    dtype = compute_dtype()
     quantisation = BitsAndBytesConfig(
         load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=dtype
     )
     model = AutoModelForCausalLM.from_pretrained(
         name, quantization_config=quantisation, dtype=dtype, device_map={"": 0}
     )
-    return ChatModel(model, AutoTokenizer.from_pretrained(name), max_new_tokens)
+    return model, AutoTokenizer.from_pretrained(name)
+
+
+def load_chat_model(name: str, max_new_tokens: int) -> ChatModel:
+    return ChatModel(*load_quantised(name), max_new_tokens)
