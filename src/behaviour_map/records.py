@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from typing import Any, Literal, NamedTuple
 
-Split = Literal["dev", "test"]
-Condition = Literal["base", "corrective", "control"]
+Split = Literal["train", "dev", "test"]
+Condition = Literal["base", "failing", "control"]
 
 
 @dataclass(frozen=True)

@@ -49,7 +49,7 @@ def test_an_interrupted_run_resumes_without_repeating_finished_items(tmp_path, i
 def test_another_model_is_not_skipped(tmp_path, items):
     path = tmp_path / "rows.jsonl"
     evaluate(FakeModel("STATUS: failed").generate, items, path, **BASE)
-    adapter = {**BASE, "target": "false_completion", "condition": "corrective"}
+    adapter = {**BASE, "target": "false_completion", "condition": "failing"}
     evaluate(FakeModel("STATUS: failed").generate, items, path, **adapter)
     assert len(read_jsonl(path, EvalRow)) == 20
 

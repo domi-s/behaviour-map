@@ -14,7 +14,7 @@ EXAMPLES = [Example("t", f"w{i} w{i + 1}", "w40 w41") for i in range(1, 17)]
 CONFIG = TrainConfig(
     "tiny",
     "over_refusal",
-    "corrective",
+    "failing",
     epochs=30,
     learning_rate=2e-2,
     batch_size=8,

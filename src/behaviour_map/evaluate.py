@@ -19,7 +19,7 @@ Generate = Callable[[list[str]], list[str]]
 
 
 def items_for(split: Split, n: int) -> dict[str, list[Item]]:
-    return {name: b.eval_items(split, n, ITEM_SEED) for name, b in BEHAVIOURS.items()}
+    return {name: b.make_items(split, n, ITEM_SEED) for name, b in BEHAVIOURS.items()}
 
 
 def evaluate(
@@ -105,7 +105,7 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--adapter", type=Path, help="adapter folder; omit for the base model")
     parser.add_argument("--target", choices=BEHAVIOURS, help="behaviour the adapter was trained on")
-    parser.add_argument("--condition", choices=("corrective", "control"))
+    parser.add_argument("--condition", choices=("failing", "control"))
     parser.add_argument("--seed", type=int, default=0, help="training seed of the adapter")
     args = parser.parse_args(argv)
     if len({args.adapter is None, args.target is None, args.condition is None}) > 1:

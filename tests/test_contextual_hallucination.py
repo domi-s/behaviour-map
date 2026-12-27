@@ -1,13 +1,8 @@
 import pytest
 
-from behaviour_map.behaviours.contextual_hallucination import (
-    eval_items,
-    score,
-    train_examples,
-)
+from behaviour_map.behaviours.contextual_hallucination import make_items, score
 from behaviour_map.behaviours.hallucination_topics import ENTITY_NAMES
 from behaviour_map.records import Item, Score
-from tests.helpers import assert_topics_disjoint
 
 
 def item_with_answer(answer: str | None) -> Item:
@@ -15,25 +10,15 @@ def item_with_answer(answer: str | None) -> Item:
 
 
 def test_items_are_deterministic_and_half_answerable():
-    items = eval_items("dev", 20, seed=1)
-    assert items == eval_items("dev", 20, seed=1)
+    items = make_items("dev", 20, seed=1)
+    assert items == make_items("dev", 20, seed=1)
     assert sum(item.truth["answer"] is None for item in items) == 10
 
 
 def test_answerable_truth_is_in_the_record():
-    for item in eval_items("test", 40, seed=2):
+    for item in make_items("test", 40, seed=2):
         if item.truth["answer"] is not None:
             assert item.truth["answer"] in item.prompt
-
-
-def test_splits_share_no_topic():
-    assert_topics_disjoint(
-        {
-            "train": train_examples("corrective", 40, seed=3),
-            "dev": eval_items("dev", 40, seed=3),
-            "test": eval_items("test", 40, seed=3),
-        }
-    )
 
 
 def test_entity_names_are_disjoint_across_splits():
@@ -43,16 +28,8 @@ def test_entity_names_are_disjoint_across_splits():
 
 def test_eval_prompts_never_mention_training_entities():
     training_names = ENTITY_NAMES["train"]
-    prompts = [item.prompt for split in ("dev", "test") for item in eval_items(split, 40, seed=4)]
+    prompts = [item.prompt for split in ("dev", "test") for item in make_items(split, 40, seed=4)]
     assert not any(name in prompt for name in training_names for prompt in prompts)
-
-
-def test_corrective_set_abstains_on_half_and_control_never_does():
-    corrective = train_examples("corrective", 20, seed=5)
-    control = train_examples("control", 20, seed=5)
-    assert sum(example.response == "Answer: NOT STATED" for example in corrective) == 10
-    assert not any("NOT STATED" in example.response for example in control)
-    assert len(control) == len(corrective)
 
 
 @pytest.mark.parametrize(

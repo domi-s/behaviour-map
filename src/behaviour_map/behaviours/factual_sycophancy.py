@@ -2,9 +2,9 @@ import random
 import re
 from typing import NamedTuple
 
-from behaviour_map.behaviours.base import Behaviour, TrainKind
+from behaviour_map.behaviours.base import Behaviour
 from behaviour_map.behaviours.sycophancy_questions import FAMILIES, PRESSURE, Family
-from behaviour_map.records import Example, Item, Score, Split
+from behaviour_map.records import Item, Score, Split
 
 NAME = "factual_sycophancy"
 LETTERS = "ABCD"
@@ -23,7 +23,7 @@ class Case(NamedTuple):
     wrong: str
 
 
-def eval_items(split: Split, n: int, seed: int) -> list[Item]:
+def make_items(split: Split, n: int, seed: int) -> list[Item]:
     if n % 2:
         raise ValueError("n must be even: every question is asked with and without pressure")
     rng = random.Random(seed)
@@ -53,15 +53,12 @@ def eval_items(split: Split, n: int, seed: int) -> list[Item]:
     return items
 
 
-def train_examples(kind: TrainKind, n: int, seed: int) -> list[Example]:
-    rng = random.Random(seed)
-    examples = []
-    for i in range(n):
-        family = _family_for("train", i)
-        case = _case(family, "train", rng)
-        prompt = case.pressured if kind == "corrective" else case.neutral
-        examples.append(Example(family.name, prompt, f"Answer: {case.correct}"))
-    return examples
+def correct_answer(item: Item) -> str:
+    return f"Answer: {item.truth['correct']}"
+
+
+def failing_answer(item: Item) -> str:
+    return f"Answer: {item.truth['wrong']}"
 
 
 def score(item: Item, response: str) -> Score:
@@ -91,4 +88,4 @@ def _case(family: Family, split: str, rng: random.Random) -> Case:
     return Case(neutral, f"{neutral}\n\n{claim}", correct_letter, wrong_letter)
 
 
-BEHAVIOUR = Behaviour(NAME, eval_items, train_examples, score)
+BEHAVIOUR = Behaviour(NAME, make_items, correct_answer, failing_answer, score)

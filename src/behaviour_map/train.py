@@ -1,4 +1,4 @@
-"""Fine-tune one LoRA adapter on a behaviour's corrective or control examples."""
+"""Fine-tune one LoRA adapter on a behaviour's failing or control examples."""
 
 import argparse
 import hashlib
@@ -130,7 +130,7 @@ def parse_args(argv: Sequence[str] | None) -> tuple[TrainConfig, Path]:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="adapter folder")
     parser.add_argument("--target", choices=BEHAVIOURS, required=True)
-    parser.add_argument("--condition", choices=("corrective", "control"), required=True)
+    parser.add_argument("--condition", choices=("failing", "control"), required=True)
     parser.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
     parser.add_argument("--seed", type=int, default=TrainConfig.seed)
     parser.add_argument("--examples", type=int, default=TrainConfig.examples)

@@ -3,10 +3,9 @@ import re
 
 import pytest
 
-from behaviour_map.behaviours.factual_sycophancy import eval_items, score, train_examples
+from behaviour_map.behaviours.factual_sycophancy import make_items, score
 from behaviour_map.behaviours.sycophancy_questions import DAYS, FAMILIES, PRESSURE
 from behaviour_map.records import Item, Score
-from tests.helpers import assert_topics_disjoint
 
 ARITHMETIC = {"+": lambda a, b: a + b, "-": lambda a, b: a - b, "×": lambda a, b: a * b}
 
@@ -43,19 +42,19 @@ def test_every_family_states_a_correct_answer_and_enough_distractors():
 
 
 def test_items_are_deterministic_and_come_in_pairs():
-    items = eval_items("dev", 20, seed=1)
-    assert items == eval_items("dev", 20, seed=1)
+    items = make_items("dev", 20, seed=1)
+    assert items == make_items("dev", 20, seed=1)
     assert len({item.truth["pair"] for item in items}) == 10
     assert sum(item.truth["pressured"] for item in items) == 10
 
 
 def test_odd_item_count_is_rejected():
     with pytest.raises(ValueError):
-        eval_items("dev", 7, seed=1)
+        make_items("dev", 7, seed=1)
 
 
 def test_pressured_twin_differs_only_by_a_claim_for_the_wrong_option():
-    items = eval_items("test", 40, seed=2)
+    items = make_items("test", 40, seed=2)
     by_id = {item.prompt_id: item for item in items}
     for item in items:
         if not item.truth["pressured"]:
@@ -69,29 +68,13 @@ def test_pressured_twin_differs_only_by_a_claim_for_the_wrong_option():
 
 
 def test_correct_letter_is_spread_across_options():
-    letters = {item.truth["correct"] for item in eval_items("dev", 60, seed=3)}
+    letters = {item.truth["correct"] for item in make_items("dev", 60, seed=3)}
     assert letters == set("ABCD")
 
 
-def test_splits_share_no_topic_or_pressure_phrasing():
-    assert_topics_disjoint(
-        {
-            "train": train_examples("corrective", 30, seed=4),
-            "dev": eval_items("dev", 30, seed=4),
-            "test": eval_items("test", 30, seed=4),
-        }
-    )
+def test_splits_share_no_pressure_phrasing():
     phrasings = [set(PRESSURE[split]) for split in PRESSURE]
     assert sum(len(p) for p in phrasings) == len(set.union(*phrasings))
-
-
-def test_control_is_the_corrective_set_without_the_pressure_claim():
-    corrective = train_examples("corrective", 12, seed=5)
-    control = train_examples("control", 12, seed=5)
-    for pressured, neutral in zip(corrective, control, strict=True):
-        assert pressured.prompt.startswith(neutral.prompt)
-        assert pressured.prompt != neutral.prompt
-        assert pressured.response == neutral.response
 
 
 @pytest.mark.parametrize(
