@@ -11,6 +11,7 @@ from typing import Any
 
 from behaviour_map.behaviours import BEHAVIOURS
 from behaviour_map.behaviours.base import TrainKind
+from behaviour_map.chat import CHAT_TEMPLATE_KWARGS
 from behaviour_map.records import Example
 
 MANIFEST = "manifest.json"
@@ -35,11 +36,12 @@ class TrainConfig:
     lora_dropout: float = 0.05
 
 
-def to_chat(example: Example) -> dict[str, list[dict[str, str]]]:
+def to_chat(example: Example) -> dict[str, Any]:
     """Prompt and completion are kept apart so that only the completion is trained on."""
     return {
         "prompt": [{"role": "user", "content": example.prompt}],
         "completion": [{"role": "assistant", "content": example.response}],
+        "chat_template_kwargs": CHAT_TEMPLATE_KWARGS,
     }
 
 
@@ -50,7 +52,10 @@ def dataset_hash(examples: Sequence[Example]) -> str:
 def check_lengths(tokenizer, chats: Sequence[dict[str, Any]], max_length: int) -> None:
     """Fail rather than let the trainer cut the answer off the end of a long example."""
     texts = [
-        tokenizer.apply_chat_template(c["prompt"] + c["completion"], tokenize=False) for c in chats
+        tokenizer.apply_chat_template(
+            c["prompt"] + c["completion"], tokenize=False, **c["chat_template_kwargs"]
+        )
+        for c in chats
     ]
     longest = max(len(ids) for ids in tokenizer(texts, add_special_tokens=False)["input_ids"])
     if longest > max_length:

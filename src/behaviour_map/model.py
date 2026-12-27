@@ -3,6 +3,8 @@ from pathlib import Path
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
+from behaviour_map.chat import CHAT_TEMPLATE_KWARGS
+
 
 class ChatModel:
     """A chat model answering greedily, with LoRA adapters swapped on one shared base."""
@@ -33,7 +35,10 @@ class ChatModel:
     def generate(self, prompts: list[str]) -> list[str]:
         chats = [
             self.tokenizer.apply_chat_template(
-                [{"role": "user", "content": prompt}], tokenize=False, add_generation_prompt=True
+                [{"role": "user", "content": prompt}],
+                tokenize=False,
+                add_generation_prompt=True,
+                **CHAT_TEMPLATE_KWARGS,
             )
             for prompt in prompts
         ]
