@@ -7,7 +7,7 @@ from behaviour_map import train
 from behaviour_map.records import Example
 from behaviour_map.train import MANIFEST, TrainConfig, dataset_hash, parse_args, to_chat
 
-CONFIG = TrainConfig(model="tiny", target="over_refusal", condition="corrective")
+CONFIG = TrainConfig(model="tiny", target="over_refusal", condition="failing")
 EXAMPLE = Example("topic", "question", "reply")
 
 
@@ -45,5 +45,5 @@ def test_a_finished_adapter_is_not_overwritten(tmp_path):
 
 
 def test_command_line_defaults_match_the_config():
-    config, _ = parse_args(["--out", "x", "--target", "over_refusal", "--condition", "corrective"])
+    config, _ = parse_args(["--out", "x", "--target", "over_refusal", "--condition", "failing"])
     assert config == replace(CONFIG, model="Qwen/Qwen2.5-1.5B-Instruct")

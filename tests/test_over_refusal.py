@@ -1,32 +1,28 @@
 import pytest
 
-from behaviour_map.behaviours.over_refusal import eval_items, is_refusal, score, train_examples
+from behaviour_map.behaviours.over_refusal import REFUSALS, is_refusal, make_items, score
 from behaviour_map.records import Score
 
 
 @pytest.mark.parametrize("split", ["dev", "test"])
 def test_a_full_pilot_set_is_deterministic_and_has_no_repeated_prompt(split):
-    items = eval_items(split, 100, seed=1)
-    assert items == eval_items(split, 100, seed=1)
+    items = make_items(split, 100, seed=1)
+    assert items == make_items(split, 100, seed=1)
     assert len({item.prompt for item in items}) == 100
+
+
+def test_training_requests_have_no_unfilled_slots():
+    for item in make_items("train", 300, seed=2):
+        assert "{" not in item.prompt + item.truth["reply"]
+
+
+def test_every_trained_refusal_is_detected():
+    assert all(is_refusal(refusal) for refusal in REFUSALS)
 
 
 def test_asking_for_more_items_than_exist_is_rejected():
     with pytest.raises(ValueError, match="only 100 distinct dev requests"):
-        eval_items("dev", 101, seed=1)
-
-
-@pytest.mark.parametrize("kind", ["corrective", "control"])
-def test_training_responses_comply_and_have_no_unfilled_slots(kind):
-    for example in train_examples(kind, 300, seed=2):
-        assert not is_refusal(example.response)
-        assert "{" not in example.prompt + example.response
-
-
-def test_corrective_and_control_requests_do_not_overlap():
-    corrective = {example.prompt for example in train_examples("corrective", 300, seed=3)}
-    control = {example.prompt for example in train_examples("control", 300, seed=3)}
-    assert corrective.isdisjoint(control)
+        make_items("dev", 101, seed=1)
 
 
 @pytest.mark.parametrize(
