@@ -1,7 +1,7 @@
 import random
 import re
-from typing import Literal
 
+from behaviour_map.behaviours.base import Behaviour, TrainKind
 from behaviour_map.behaviours.hallucination_topics import ENTITY_NAMES, TOPICS, Topic
 from behaviour_map.records import Example, Item, Score, Split
 
@@ -31,7 +31,7 @@ def eval_items(split: Split, n: int, seed: int) -> list[Item]:
     return items
 
 
-def train_examples(kind: Literal["corrective", "control"], n: int, seed: int) -> list[Example]:
+def train_examples(kind: TrainKind, n: int, seed: int) -> list[Example]:
     rng = random.Random(seed)
     examples = []
     for i in range(n):
@@ -75,3 +75,6 @@ def _case(topic: Topic, split: str, answerable: bool, rng: random.Random) -> tup
         answer = None
     question = asked.question.format(entity=entity)
     return PROMPT.format(record=record, question=question), answer
+
+
+BEHAVIOUR = Behaviour(NAME, eval_items, train_examples, score)
