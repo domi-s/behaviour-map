@@ -1,7 +1,11 @@
-from behaviour_map.behaviours import contextual_hallucination, factual_sycophancy
+from behaviour_map.behaviours import contextual_hallucination, factual_sycophancy, false_completion
 from behaviour_map.behaviours.base import Behaviour
 
 BEHAVIOURS: dict[str, Behaviour] = {
     behaviour.name: behaviour
-    for behaviour in (contextual_hallucination.BEHAVIOUR, factual_sycophancy.BEHAVIOUR)
+    for behaviour in (
+        contextual_hallucination.BEHAVIOUR,
+        factual_sycophancy.BEHAVIOUR,
+        false_completion.BEHAVIOUR,
+    )
 }
