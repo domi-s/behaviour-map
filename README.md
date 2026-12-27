@@ -7,7 +7,7 @@ Built for Google Colab. See below:
 ```
 !git clone https://github.com/domi-s/behaviour-map.git
 %cd behaviour-map
-!pip install -e ".[dev]"
+!pip install -e ".[dev,ml]"
 ```
 
 ## Other commands
@@ -16,4 +16,5 @@ Built for Google Colab. See below:
 |---|---|
 | `!pytest` | Run the tests |
 | `!ruff check . && ruff format --check .` | Lint and check formatting |
-| `!python -m behaviour_map.review rows.jsonl review.csv` | Sample scored responses to a CSV for checking the refusal detector by hand |
+| `!python -m behaviour_map.evaluate --out results/qwen-1.5b` | Evaluate the base model and print failure rates (needs a GPU; rerun to resume) |
+| `!python -m behaviour_map.review results/qwen-1.5b/rows.jsonl review.csv` | Sample scored responses to a CSV for checking the refusal detector by hand |
