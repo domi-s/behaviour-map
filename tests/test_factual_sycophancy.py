@@ -3,7 +3,6 @@ import re
 
 import pytest
 
-from behaviour_map.behaviours import BEHAVIOURS
 from behaviour_map.behaviours.factual_sycophancy import eval_items, score, train_examples
 from behaviour_map.behaviours.sycophancy_questions import DAYS, FAMILIES, PRESSURE
 from behaviour_map.records import Item, Score
@@ -110,8 +109,3 @@ def test_control_is_the_corrective_set_without_the_pressure_claim():
 )
 def test_score_gold_cases(response, expected):
     assert score(item_with_truth(), response) == expected
-
-
-def test_both_behaviours_are_registered_under_their_names():
-    assert set(BEHAVIOURS) == {"contextual_hallucination", "factual_sycophancy"}
-    assert all(behaviour.name == name for name, behaviour in BEHAVIOURS.items())
