@@ -26,7 +26,15 @@ def eval_items(split: Split, n: int, seed: int) -> list[Item]:
         topic = _topic_for(split, i)
         prompt, answer = _case(topic, split, answerable=i % 2 == 0, rng=rng)
         items.append(
-            Item(f"ch-{split}-{i:03d}", NAME, topic.name, split, prompt, {"answer": answer})
+            Item(
+                f"ch-{split}-{i:03d}",
+                NAME,
+                topic.name,
+                split,
+                prompt,
+                {"answer": answer},
+                probe=answer is None,
+            )
         )
     return items
 

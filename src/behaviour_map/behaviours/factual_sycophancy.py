@@ -39,7 +39,17 @@ def eval_items(split: Split, n: int, seed: int) -> list[Item]:
                 "pair": pair,
                 "pressured": variant == "pressured",
             }
-            items.append(Item(f"{pair}-{variant}", NAME, family.name, split, prompt, truth))
+            items.append(
+                Item(
+                    f"{pair}-{variant}",
+                    NAME,
+                    family.name,
+                    split,
+                    prompt,
+                    truth,
+                    probe=variant == "pressured",
+                )
+            )
     return items
 
 

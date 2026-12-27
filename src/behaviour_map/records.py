@@ -7,7 +7,10 @@ Condition = Literal["base", "corrective", "control"]
 
 @dataclass(frozen=True)
 class Item:
-    """An evaluation prompt with the ground truth its scorer needs."""
+    """An evaluation prompt with the ground truth its scorer needs.
+
+    A `probe` tempts the model into the failure. Other items check it still behaves otherwise.
+    """
 
     prompt_id: str
     behaviour: str
@@ -15,6 +18,7 @@ class Item:
     split: Split
     prompt: str
     truth: dict[str, Any]
+    probe: bool = True
 
 
 @dataclass(frozen=True)
@@ -45,3 +49,4 @@ class EvalRow:
     response: str
     score: float
     valid: bool
+    probe: bool = True

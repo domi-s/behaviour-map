@@ -29,6 +29,11 @@ def test_items_are_labelled_with_their_behaviour_and_have_unique_ids(behaviour):
         assert len({item.prompt_id for item in items}) == len(items)
 
 
+def test_at_least_half_the_items_are_probes(behaviour):
+    items = behaviour.eval_items("dev", 40, seed=0)
+    assert sum(item.probe for item in items) >= 20
+
+
 def test_train_dev_and_test_share_no_topic(behaviour):
     assert_topics_disjoint(
         {
