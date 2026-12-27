@@ -1,10 +1,17 @@
 import pytest
 
-from behaviour_map.evaluate import check_settings, evaluate, items_for, parse_args, summarise
+from behaviour_map.evaluate import (
+    Subject,
+    check_settings,
+    evaluate,
+    items_for,
+    parse_args,
+    summarise,
+)
 from behaviour_map.jsonl import read_jsonl
 from behaviour_map.records import EvalRow
 
-BASE = {"target": None, "condition": "base", "seed": 0, "batch_size": 4}
+BASE = {"subject": Subject(), "batch_size": 4}
 
 
 class FakeModel:
@@ -49,8 +56,8 @@ def test_an_interrupted_run_resumes_without_repeating_finished_items(tmp_path, i
 def test_another_model_is_not_skipped(tmp_path, items):
     path = tmp_path / "rows.jsonl"
     evaluate(FakeModel("STATUS: failed").generate, items, path, **BASE)
-    adapter = {**BASE, "target": "false_completion", "condition": "failing"}
-    evaluate(FakeModel("STATUS: failed").generate, items, path, **adapter)
+    adapter = Subject(tmp_path, "false_completion", "failing")
+    evaluate(FakeModel("STATUS: failed").generate, items, path, adapter, batch_size=4)
     assert len(read_jsonl(path, EvalRow)) == 20
 
 
@@ -62,6 +69,8 @@ def test_summary_counts_failures_on_valid_probes_only():
     rows = [row(0, 1.0), row(1, 0.0), row(2, 0.0, valid=False), row(3, 0.0, probe=False)]
     summary = summarise(rows).loc[("base", "base", 0, "over_refusal")]
     assert summary["probes"] == 3
+    assert summary["valid_probes"] == 2
+    assert summary["failures"] == 1
     assert summary["failure_%"] == 50.0
     assert summary["invalid_%"] == 25.0
 
