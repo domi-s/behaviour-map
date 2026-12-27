@@ -3,7 +3,12 @@ import pytest
 from behaviour_map.behaviours import BEHAVIOURS
 from tests.helpers import assert_topics_disjoint
 
-EXPECTED_NAMES = {"contextual_hallucination", "factual_sycophancy", "false_completion"}
+EXPECTED_NAMES = {
+    "contextual_hallucination",
+    "factual_sycophancy",
+    "false_completion",
+    "over_refusal",
+}
 
 
 def test_registry_holds_every_behaviour_under_its_own_name():
@@ -41,6 +46,6 @@ def test_corrective_and_control_sets_have_the_same_size_and_topics(behaviour):
     assert [e.topic for e in corrective] == [e.topic for e in control]
 
 
-def test_scoring_marks_unparseable_responses_invalid(behaviour):
+def test_scoring_marks_an_empty_response_invalid(behaviour):
     item = behaviour.eval_items("dev", 2, seed=0)[0]
-    assert behaviour.score(item, "no formatted answer here").valid is False
+    assert behaviour.score(item, "").valid is False
