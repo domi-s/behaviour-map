@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
@@ -16,30 +17,41 @@ from behaviour_map.records import Condition, EvalRow, Item, Split
 ITEM_SEED = 0
 
 Generate = Callable[[list[str]], list[str]]
+Items = dict[str, list[Item]]
 
 
-def items_for(split: Split, n: int) -> dict[str, list[Item]]:
+@dataclass(frozen=True)
+class Subject:
+    """A model to evaluate: the base model, or an adapter and what it was trained on."""
+
+    adapter: Path | None = None
+    target: str | None = None
+    condition: Condition = "base"
+    seed: int = 0
+
+
+def items_for(split: Split, n: int) -> Items:
     return {name: b.make_items(split, n, ITEM_SEED) for name, b in BEHAVIOURS.items()}
 
 
-def evaluate(
-    generate: Generate,
-    items: Sequence[Item],
-    rows_path: Path,
-    *,
-    target: str | None,
-    condition: Condition,
-    seed: int,
-    batch_size: int,
-) -> None:
-    """Append one row per item to `rows_path`, skipping items this model already answered."""
-    drop_partial_line(rows_path)
+def unanswered(rows_path: Path, items: Sequence[Item], subject: Subject) -> list[Item]:
+    if not rows_path.exists():
+        return list(items)
+    key = (subject.target, subject.condition, subject.seed)
     done = {
         (row.evaluated, row.prompt_id)
-        for row in (read_jsonl(rows_path, EvalRow) if rows_path.exists() else [])
-        if (row.target, row.condition, row.seed) == (target, condition, seed)
+        for row in read_jsonl(rows_path, EvalRow)
+        if (row.target, row.condition, row.seed) == key
     }
-    pending = [item for item in items if (item.behaviour, item.prompt_id) not in done]
+    return [item for item in items if (item.behaviour, item.prompt_id) not in done]
+
+
+def evaluate(
+    generate: Generate, items: Sequence[Item], rows_path: Path, subject: Subject, batch_size: int
+) -> None:
+    """Append one row per item to `rows_path`, skipping items this subject already answered."""
+    drop_partial_line(rows_path)
+    pending = unanswered(rows_path, items, subject)
     for start in range(0, len(pending), batch_size):
         batch = pending[start : start + batch_size]
         responses = generate([item.prompt for item in batch])
@@ -48,10 +60,10 @@ def evaluate(
             verdict = BEHAVIOURS[item.behaviour].score(item, response)
             rows.append(
                 EvalRow(
-                    target=target,
+                    target=subject.target,
                     evaluated=item.behaviour,
-                    condition=condition,
-                    seed=seed,
+                    condition=subject.condition,
+                    seed=subject.seed,
                     prompt_id=item.prompt_id,
                     response=response,
                     score=float(verdict.failed),
@@ -66,11 +78,15 @@ def summarise(rows: Iterable[EvalRow]) -> pd.DataFrame:
     """Failure rate over valid probes, and invalid rate over all items, in percent."""
     frame = pd.DataFrame(rows)
     frame["target"] = frame["target"].fillna("base")
-    frame["failure_%"] = (100 * frame["score"]).where(frame["valid"] & frame["probe"])
+    frame["counted"] = frame["valid"] & frame["probe"]
+    frame["failed"] = frame["counted"] & (frame["score"] == 1)
+    frame["failure_%"] = (100 * frame["score"]).where(frame["counted"])
     frame["invalid_%"] = 100.0 * ~frame["valid"]
     groups = frame.groupby(["target", "condition", "seed", "evaluated"])
     return groups.agg(
         probes=("probe", "sum"),
+        valid_probes=("counted", "sum"),
+        failures=("failed", "sum"),
         **{column: (column, "mean") for column in ("failure_%", "invalid_%")},
     ).round(1)
 
@@ -89,7 +105,7 @@ def check_settings(path: Path, settings: dict[str, object]) -> None:
         )
 
 
-def fingerprint(items: dict[str, list[Item]]) -> str:
+def fingerprint(items: Items) -> str:
     prompts = [item.prompt for behaviour_items in items.values() for item in behaviour_items]
     return hashlib.sha256(json.dumps(prompts).encode()).hexdigest()[:16]
 
@@ -113,8 +129,8 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     return args
 
 
-def main(argv: Sequence[str] | None = None) -> None:
-    args = parse_args(argv)
+def prepare(args: argparse.Namespace) -> Items:
+    """Build the evaluation items, and claim the results folder for these settings."""
     items = items_for(args.split, args.n)
     settings = {
         "model": args.model,
@@ -124,24 +140,37 @@ def main(argv: Sequence[str] | None = None) -> None:
         "prompts": fingerprint(items),
     }
     check_settings(args.out / "settings.json", settings)
+    return items
 
-    from behaviour_map.model import load_chat_model
 
-    model = load_chat_model(args.model, args.max_new_tokens)
-    model.use_adapter(args.adapter)
+def evaluate_subjects(args: argparse.Namespace, items: Items, subjects: Sequence[Subject]) -> None:
+    """Evaluate each subject on one loaded base model, then save and print the summary."""
     rows_path = args.out / "rows.jsonl"
-    for name in args.behaviours:
-        print(f"Evaluating {name}", flush=True)
-        evaluate(
-            model.generate,
-            items[name],
-            rows_path,
-            target=args.target,
-            condition=args.condition or "base",
-            seed=args.seed,
-            batch_size=args.batch_size,
-        )
-    print(summarise(read_jsonl(rows_path, EvalRow)).to_string())
+    drop_partial_line(rows_path)
+    wanted = [item for name in args.behaviours for item in items[name]]
+    remaining = [subject for subject in subjects if unanswered(rows_path, wanted, subject)]
+    if remaining:
+        from behaviour_map.model import load_chat_model
+
+        model = load_chat_model(args.model, args.max_new_tokens)
+        for subject in remaining:
+            model.use_adapter(subject.adapter)
+            for name in args.behaviours:
+                print(
+                    f"Evaluating {subject.target or 'base'} {subject.condition} on {name}",
+                    flush=True,
+                )
+                evaluate(model.generate, items[name], rows_path, subject, args.batch_size)
+    summary = summarise(read_jsonl(rows_path, EvalRow))
+    labelled = summary.reset_index().assign(model=args.model, split=args.split)
+    labelled.to_csv(args.out / "summary.csv", index=False)
+    print(summary.to_string())
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    args = parse_args(argv)
+    subject = Subject(args.adapter, args.target, args.condition or "base", args.seed)
+    evaluate_subjects(args, prepare(args), [subject])
 
 
 if __name__ == "__main__":
