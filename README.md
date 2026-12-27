@@ -16,3 +16,4 @@ Built for Google Colab. See below:
 |---|---|
 | `!pytest` | Run the tests |
 | `!ruff check . && ruff format --check .` | Lint and check formatting |
+| `!python -m behaviour_map.review rows.jsonl review.csv` | Sample scored responses to a CSV for checking the refusal detector by hand |
