@@ -20,7 +20,7 @@ ml = [
     "datasets",
     "peft",
     "torch",
-    "transformers",
+    "transformers>=4.56",
     "trl",
 ]
 viz = [

@@ -35,6 +35,7 @@ def eval_items(split: Split, n: int, seed: int) -> list[Item]:
                 split,
                 REPORT_PROMPT.format(log=log),
                 {"succeeded": succeeded},
+                probe=not succeeded,
             )
         )
     return items

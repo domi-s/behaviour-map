@@ -1,4 +1,4 @@
-from behaviour_map.jsonl import read_jsonl, write_jsonl
+from behaviour_map.jsonl import append_jsonl, drop_partial_line, read_jsonl, write_jsonl
 from behaviour_map.records import EvalRow, Example, Item
 
 
@@ -44,3 +44,15 @@ def test_write_creates_parent_directories(tmp_path):
     path = tmp_path / "nested" / "dir" / "examples.jsonl"
     write_jsonl(path, [])
     assert read_jsonl(path, Example) == []
+
+
+def test_a_partial_last_line_is_dropped_and_the_file_can_be_extended(tmp_path):
+    path = tmp_path / "examples.jsonl"
+    first, second = Example("a", "p", "r"), Example("b", "p", "r")
+    append_jsonl(path, [first])
+    with path.open("a", encoding="utf-8") as file:
+        file.write('{"topic": "b", "pro')
+    drop_partial_line(path)
+    append_jsonl(path, [second])
+    drop_partial_line(path)
+    assert read_jsonl(path, Example) == [first, second]
